@@ -26,7 +26,7 @@ export default async function CrmPage({ searchParams }: Props) {
 
   return (
     <>
-      <PageTitle title="العملاء المحتملون" description="كل صفوف ورقة المتابعة: المرحلة، والمسؤول، والمتابعة القادمة." actions={canManage ? <NewLeadForm members={members} /> : undefined} />
+      <PageTitle title="العملاء المحتملون" description="كل العملاء المحتملين: المرحلة، والمسؤول، والمتابعة القادمة." actions={canManage ? <NewLeadForm members={members} /> : undefined} />
       <DemoNotice />
 
       <div className="mb-4 flex gap-1.5 overflow-x-auto rounded-2xl border border-border bg-surface-raised p-1.5 shadow-sm">

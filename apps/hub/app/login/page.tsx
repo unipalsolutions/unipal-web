@@ -25,7 +25,7 @@ export default async function LoginPage() {
         <div className="absolute -bottom-32 -end-16 size-96 rounded-full bg-cobalt/25 blur-3xl" />
         <Mark className="absolute -bottom-24 -left-24 size-[520px] text-white/5" />
         <div className="relative p-14">
-          <p className="max-w-[16ch] text-4xl leading-tight font-bold">لوحة المبيعات بدل الشيت</p>
+          <p className="max-w-[16ch] text-4xl leading-tight font-bold">كل عملائك ومتابعاتك في مكان واحد</p>
           <ul className="mt-8 grid gap-4">
             {points.map((p) => (
               <li key={p} className="flex items-center gap-3 text-white/80">
