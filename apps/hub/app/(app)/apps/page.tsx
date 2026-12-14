@@ -1,37 +1,64 @@
 import type { Metadata } from 'next';
-import { Badge, Card, CardTitle } from '@unipal/ui';
+import { Card, CardTitle, buttonClasses } from '@unipal/ui';
+import { DemoNotice } from '@/components/demo-notice';
 import { PageHeader } from '@/components/page-header';
+import { getLatestRelease } from '@/lib/data';
+import { formatDate } from '@/lib/labels';
+import { accessibleCompanies } from '@/lib/session';
+import { PublishForm } from './publish-form';
 
-export const metadata: Metadata = { title: 'التطبيقات' };
+export const metadata: Metadata = { title: 'تنزيل التطبيق' };
+// The download link is signed for 30 minutes, so never serve a cached page.
+export const dynamic = 'force-dynamic';
 
-// Internal builds of unipal-apps. Links come from the release workflow once the first build is published.
-const platforms = [
-  { name: 'Android', detail: 'ملف APK موقّع للأجهزة الداخلية', href: process.env.NEXT_PUBLIC_DOWNLOAD_ANDROID },
-  { name: 'iPhone', detail: 'عبر TestFlight بدعوة من الإدارة', href: process.env.NEXT_PUBLIC_DOWNLOAD_IOS },
-  { name: 'Windows', detail: 'مثبّت MSIX لنظام Windows 10 فأحدث', href: process.env.NEXT_PUBLIC_DOWNLOAD_WINDOWS },
-  { name: 'macOS', detail: 'ملف DMG موقّع لأجهزة Apple Silicon وIntel', href: process.env.NEXT_PUBLIC_DOWNLOAD_MACOS },
-];
+export default async function AppsPage() {
+  const [release, companies] = await Promise.all([getLatestRelease('android'), accessibleCompanies()]);
+  const canPublish = !!companies.find((c) => c.is_parent)?.abilities?.includes('apps.publish');
 
-export default function AppsPage() {
   return (
     <>
-      <PageHeader title="تطبيقات الجوال وسطح المكتب" description="تطبيقات داخلية لموظفي المجموعة، تستخدم نفس حسابك في اللوحة." />
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {platforms.map((p) => (
-          <Card key={p.name} className="flex flex-col">
-            <CardTitle>{p.name}</CardTitle>
-            <p className="mt-1 flex-1 text-sm text-foreground-muted">{p.detail}</p>
-            <div className="mt-5">
-              {p.href ? (
-                <a href={p.href} className="text-sm font-semibold text-accent-text hover:underline">
-                  تنزيل
-                </a>
-              ) : (
-                <Badge tone="neutral">قريباً</Badge>
-              )}
-            </div>
+      <PageHeader title="تنزيل التطبيق" description="تطبيق Android لفريق المبيعات، يعمل بنفس حسابك في اللوحة." />
+      <DemoNotice />
+
+      <div className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
+        <Card className="flex flex-col gap-5">
+          <div>
+            <CardTitle>Android</CardTitle>
+            {release ? (
+              <p className="mt-1 text-sm text-foreground-muted">
+                الإصدار <span dir="ltr">{release.version}</span> · {(release.size / 1048576).toFixed(1)} MB · {formatDate(release.published_at)}
+              </p>
+            ) : (
+              <p className="mt-1 text-sm text-foreground-muted">لم يُرفع أي إصدار بعد.</p>
+            )}
+          </div>
+          {release ? (
+            <a href={release.download_url} className={buttonClasses({ size: 'lg', className: 'w-fit' })}>
+              تنزيل التطبيق (APK)
+            </a>
+          ) : (
+            <span className={buttonClasses({ size: 'lg', variant: 'outline', className: 'w-fit cursor-not-allowed opacity-60' })} aria-disabled>
+              تنزيل التطبيق (APK)
+            </span>
+          )}
+          {release?.notes && <p className="rounded-md bg-surface p-3 text-sm whitespace-pre-line">{release.notes}</p>}
+          <div className="text-sm text-foreground-muted">
+            <p className="mb-1 font-semibold text-foreground">طريقة التثبيت</p>
+            <ol className="list-decimal space-y-1 ps-5">
+              <li>افتح هذه الصفحة من جوالك واضغط «تنزيل التطبيق».</li>
+              <li>افتح الملف بعد التنزيل، واسمح بالتثبيت من هذا المصدر إذا طلب الجوال ذلك.</li>
+              <li>سجّل الدخول بنفس بريدك وكلمة مرورك في اللوحة.</li>
+            </ol>
+          </div>
+        </Card>
+
+        {canPublish && (
+          <Card>
+            <CardTitle>رفع إصدار جديد</CardTitle>
+            <p className="mt-1 text-sm text-foreground-muted">للمدير فقط. رقم البناء يجب أن يكون أكبر من الإصدار الحالي{release ? ` (${release.build_number})` : ''}.</p>
+            <PublishForm nextBuild={(release?.build_number ?? 0) + 1} />
           </Card>
-        ))}
+        )}
       </div>
     </>
   );

@@ -3,7 +3,7 @@
 import { cookies } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { ApiError, createApiClient, type TokenResponse } from '@unipal/api-client';
-import { COMPANY_COOKIE, SESSION_COOKIE, accessibleCompanies, demoLoginEnabled, encodeSession, hubApi } from './session';
+import { SESSION_COOKIE, demoLoginEnabled, encodeSession, hubApi } from './session';
 
 export interface LoginState {
   error?: string;
@@ -49,11 +49,4 @@ export async function logout() {
   await (await hubApi().catch(() => null))?.post('/auth/logout').catch(() => undefined);
   (await cookies()).delete(SESSION_COOKIE);
   redirect('/login');
-}
-
-export async function switchCompany(form: FormData) {
-  const slug = String(form.get('company'));
-  if ((await accessibleCompanies()).some((c) => c.slug === slug)) {
-    (await cookies()).set(COMPANY_COOKIE, slug, { ...cookieOptions, maxAge: 60 * 60 * 24 * 365 });
-  }
 }

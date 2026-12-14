@@ -9,8 +9,10 @@ and never `left`/`right` for layout.
 - `apps/sites` - the four public sites from one app. The request host picks the brand (`lib/brand.ts`):
   `unipal.group` -> group, `tax.` / `advisors.` / `solutions.` -> that company, `staging-*` the same.
   Locally: `localhost:3000`, `tax.localhost:3000`, ...
-- `apps/hub` - internal dashboard (`hub.unipal.group`, port 3001). Modules mirror the Laravel modules in
-  `unipal-api`; the list lives in `apps/hub/lib/modules.ts`.
+- `apps/hub` - internal dashboard (`hub.unipal.group`, port 3001). It replaces the BD pipeline sheet and nothing
+  more: home (the sheet's Dashboard), leads, activity log, clients (Client Master), and the app download page.
+  It works on one company, `HUB_COMPANY` (`tax` by default). The download button links to the newest APK the
+  API serves (`/v1/apps/android/latest`); group owners and admins upload new builds on the same page.
 - `packages/ui` - shared components (`Button`, `Card`, `Logo`, ...). Source only, transpiled by the apps.
 - `packages/api-client` - fetch client for `api.unipal.group/v1`.
 - `packages/config` - shared tsconfig.

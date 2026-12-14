@@ -6,7 +6,6 @@ import { brands, type BrandId } from '@unipal/brand';
 import { ApiError, createApiClient, type ApiClient, type Company, type Me } from '@unipal/api-client';
 
 export const SESSION_COOKIE = 'unipal_hub_session';
-export const COMPANY_COOKIE = 'unipal_hub_company';
 
 export interface HubUser {
   name: string;
@@ -81,18 +80,21 @@ export const accessibleCompanies = cache(async (): Promise<Company[]> => {
       domain: b.domain,
       is_parent: b.id === 'group',
       role: 'owner',
-      abilities: ['crm.view', 'crm.manage', 'projects.view', 'projects.manage', 'members.manage'],
+      abilities: ['crm.view', 'crm.manage', 'projects.view', 'projects.manage', 'members.manage', 'apps.publish'],
     }));
   }
   if (!(await readSession())) return [];
   return (await fromApi((api) => api.get<Me>('/me'))).companies;
 });
 
-/** The company whose data the hub shows; it also sets the accent color of the dashboard. */
+/**
+ * The hub works on one company: the one whose BD sheet it replaces (HUB_COMPANY, `tax` by default).
+ * A user without access to it sees the first company they can open.
+ */
 export const currentCompany = cache(async (): Promise<Company | null> => {
   const companies = await accessibleCompanies();
-  const chosen = (await cookies()).get(COMPANY_COOKIE)?.value;
-  return companies.find((c) => c.slug === chosen) ?? companies[0] ?? null;
+  const preferred = process.env.HUB_COMPANY || 'tax';
+  return companies.find((c) => c.slug === preferred) ?? companies.find((c) => !c.is_parent) ?? companies[0] ?? null;
 });
 
 export async function currentBrandId(): Promise<BrandId> {

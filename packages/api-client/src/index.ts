@@ -25,14 +25,16 @@ export function createApiClient({ baseUrl, token, fetch: fetcher = fetch }: ApiC
   async function request<T>(method: string, path: string, body?: unknown, init: RequestInit = {}): Promise<T> {
     const headers = new Headers(init.headers);
     headers.set('Accept', 'application/json');
-    if (body !== undefined) headers.set('Content-Type', 'application/json');
+    // FormData (file uploads) goes as multipart; fetch sets its own Content-Type with the boundary.
+    const isForm = typeof FormData !== 'undefined' && body instanceof FormData;
+    if (body !== undefined && !isForm) headers.set('Content-Type', 'application/json');
     if (token) headers.set('Authorization', `Bearer ${token}`);
 
     const response = await fetcher(`${root}/v1${path.startsWith('/') ? path : `/${path}`}`, {
       ...init,
       method,
       headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
+      body: body === undefined ? undefined : isForm ? body : JSON.stringify(body),
     });
 
     if (response.status === 204) return undefined as T;
