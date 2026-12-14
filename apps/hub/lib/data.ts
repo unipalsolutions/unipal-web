@@ -26,6 +26,7 @@ export interface LeadFilters {
   owner_id?: string;
   search?: string;
   follow_up_due?: '1';
+  sort?: 'latest' | 'follow_up';
   page?: string;
 }
 
@@ -36,6 +37,7 @@ export async function getLeads(filters: LeadFilters = {}): Promise<Page<Lead>> {
         (l) =>
           (!filters.stage || l.stage === filters.stage) &&
           (!filters.owner_id || l.owner?.id === filters.owner_id) &&
+          (!filters.follow_up_due || (!!l.next_follow_up_on && l.next_follow_up_on <= new Date().toISOString().slice(0, 10))) &&
           (!filters.search || `${l.contact_name} ${l.organization_name} ${l.phone}`.toLowerCase().includes(filters.search.toLowerCase())),
       ),
     );

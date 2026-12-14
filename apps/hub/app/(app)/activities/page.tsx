@@ -1,8 +1,9 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { Card, Input, buttonClasses } from '@unipal/ui';
+import { Input } from '@unipal/ui';
 import { DemoNotice } from '@/components/demo-notice';
-import { PageHeader } from '@/components/page-header';
+import { Icon } from '@/components/icons';
+import { activityIcon, Avatar, EmptyState, PageTitle, selectClass } from '@/components/kit';
 import { Pager } from '@/components/pager';
 import { getActivities, getMembers } from '@/lib/data';
 import { activityLabels, formatDate, outcomeLabels } from '@/lib/labels';
@@ -11,21 +12,28 @@ export const metadata: Metadata = { title: 'سجل التواصل' };
 
 type Props = { searchParams: Promise<{ user_id?: string; type?: string; from?: string; to?: string; page?: string }> };
 
-const select = 'h-11 rounded-md border border-border-strong bg-background px-3 text-[15px]';
+const outcomeTone: Record<string, string> = {
+  positive: 'bg-success/12 text-success',
+  won: 'bg-success/12 text-success',
+  negative: 'bg-danger/10 text-danger',
+  lost: 'bg-danger/10 text-danger',
+  no_response: 'bg-warning/12 text-warning',
+};
 
 // The sheet's Activity Log tab: every call, WhatsApp message and meeting, newest first.
 export default async function ActivitiesPage({ searchParams }: Props) {
   const params = await searchParams;
   const filters = { user_id: params.user_id, type: params.type && params.type in activityLabels ? params.type : undefined, from: params.from, to: params.to, page: params.page };
   const [activities, members] = await Promise.all([getActivities(filters), getMembers()]);
+  const filtered = !!(filters.user_id || filters.type || filters.from || filters.to);
 
   return (
     <>
-      <PageHeader title="سجل التواصل" description="كل تواصل سجّله الفريق. يُضاف من صفحة العميل المحتمل أو من التطبيق." />
+      <PageTitle title="سجل التواصل" description="كل تواصل سجّله الفريق، الأحدث أولاً. يُضاف من صفحة العميل المحتمل أو من التطبيق." />
       <DemoNotice />
 
-      <form className="mb-4 flex flex-wrap items-end gap-3">
-        <select name="user_id" defaultValue={params.user_id ?? ''} className={select} aria-label="الموظف">
+      <form className="mb-5 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface-raised p-3 shadow-sm">
+        <select name="user_id" defaultValue={params.user_id ?? ''} className={`${selectClass} min-w-40`} aria-label="الموظف">
           <option value="">كل الموظفين</option>
           {members.map((m) => (
             <option key={m.id} value={m.id}>
@@ -33,7 +41,7 @@ export default async function ActivitiesPage({ searchParams }: Props) {
             </option>
           ))}
         </select>
-        <select name="type" defaultValue={filters.type ?? ''} className={select} aria-label="النوع">
+        <select name="type" defaultValue={filters.type ?? ''} className={`${selectClass} min-w-36`} aria-label="النوع">
           <option value="">كل الأنواع</option>
           {Object.entries(activityLabels).map(([v, l]) => (
             <option key={v} value={v}>
@@ -41,66 +49,64 @@ export default async function ActivitiesPage({ searchParams }: Props) {
             </option>
           ))}
         </select>
-        <label className="grid gap-1 text-xs text-foreground-muted">
-          من
-          <Input name="from" type="date" defaultValue={params.from} />
-        </label>
-        <label className="grid gap-1 text-xs text-foreground-muted">
-          إلى
-          <Input name="to" type="date" defaultValue={params.to} />
-        </label>
-        <button type="submit" className={buttonClasses({ variant: 'outline', size: 'sm' })}>
-          تطبيق
+        <span className="flex flex-wrap items-center gap-2 text-sm text-foreground-muted">
+          من <Input name="from" type="date" defaultValue={params.from} className="w-auto rounded-xl" aria-label="من تاريخ" />
+          إلى <Input name="to" type="date" defaultValue={params.to} className="w-auto rounded-xl" aria-label="إلى تاريخ" />
+        </span>
+        <button type="submit" className="inline-flex h-11 items-center gap-2 rounded-xl bg-ink-950 px-4 text-[15px] font-semibold text-white hover:bg-ink-800">
+          <Icon name="filter" className="size-4" /> تطبيق
         </button>
+        {filtered && (
+          <Link href="/activities" className="px-2 text-sm text-foreground-muted hover:text-foreground">
+            مسح الفلاتر
+          </Link>
+        )}
       </form>
 
-      <Card className="overflow-x-auto p-0">
-        <table className="w-full min-w-[860px] text-sm">
-          <thead className="border-b border-border text-foreground-muted">
-            <tr className="[&>th]:px-4 [&>th]:py-3 [&>th]:text-start [&>th]:font-medium">
-              <th>التاريخ</th>
-              <th>الموظف</th>
-              <th>العميل المحتمل</th>
-              <th>النوع</th>
-              <th>النتيجة</th>
-              <th>الخطوة التالية</th>
-              <th>المتابعة</th>
-            </tr>
-          </thead>
-          <tbody className="divide-y divide-border">
-            {activities.rows.length === 0 && (
-              <tr>
-                <td colSpan={7} className="px-4 py-8 text-center text-foreground-muted">
-                  لا يوجد تواصل مسجّل بهذه الفلاتر.
-                </td>
-              </tr>
-            )}
+      <section className="overflow-hidden rounded-2xl border border-border bg-surface-raised shadow-sm">
+        {activities.rows.length === 0 ? (
+          <EmptyState icon="activity" title="لا يوجد تواصل مسجّل">
+            جرّب تغيير الفلاتر أو سجّل تواصلاً من صفحة العميل المحتمل.
+          </EmptyState>
+        ) : (
+          <ul className="divide-y divide-border">
             {activities.rows.map((a) => (
-              <tr key={a.id} className="align-top hover:bg-surface [&>td]:px-4 [&>td]:py-3">
-                <td className="whitespace-nowrap">{formatDate(a.occurred_at)}</td>
-                <td className="text-foreground-muted">{a.user?.name ?? '—'}</td>
-                <td>
-                  {a.lead && (
-                    <Link href={`/crm/${a.lead.id}`} className="hover:underline">
-                      <span dir="auto" className="font-medium">
+              <li key={a.id} className="flex gap-4 px-5 py-4 transition hover:bg-surface/60">
+                <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-accent-subtle text-accent-text" title={activityLabels[a.type]}>
+                  <Icon name={activityIcon[a.type]} className="size-5" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                    {a.lead ? (
+                      <Link href={`/crm/${a.lead.id}`} className="font-semibold hover:text-accent-text" dir="auto">
                         {a.lead.organization_name ?? a.lead.contact_name}
-                      </span>
-                      <span className="block font-mono text-xs text-foreground-muted" dir="ltr">
-                        {a.lead.reference}
-                      </span>
-                    </Link>
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">—</span>
+                    )}
+                    <span className="text-sm text-foreground-muted">{activityLabels[a.type]}</span>
+                    {a.outcome && <span className={`rounded-full px-2 py-0.5 text-xs font-semibold ${outcomeTone[a.outcome] ?? 'bg-surface text-foreground-muted'}`}>{outcomeLabels[a.outcome]}</span>}
+                  </div>
+                  {a.next_step && <p className="mt-1 text-sm">← {a.next_step}</p>}
+                  {a.notes && <p className="mt-0.5 line-clamp-2 text-sm text-foreground-muted">{a.notes}</p>}
+                  {a.lead && (
+                    <p className="mt-1 font-mono text-xs text-foreground-muted" dir="ltr" style={{ textAlign: 'start' }}>
+                      {a.lead.reference}
+                    </p>
                   )}
-                  {a.notes && <p className="mt-0.5 line-clamp-2 text-xs text-foreground-muted">{a.notes}</p>}
-                </td>
-                <td>{activityLabels[a.type]}</td>
-                <td className="text-foreground-muted">{a.outcome ? outcomeLabels[a.outcome] : '—'}</td>
-                <td className="min-w-48">{a.next_step ?? '—'}</td>
-                <td className="whitespace-nowrap">{formatDate(a.next_follow_up_on)}</td>
-              </tr>
+                </div>
+                <div className="hidden shrink-0 text-end sm:block">
+                  <p className="flex items-center justify-end gap-2 text-sm font-medium">
+                    {a.user?.name ?? '—'} <Avatar name={a.user?.name} className="size-7 text-[10px]" />
+                  </p>
+                  <p className="mt-1 text-xs text-foreground-muted">{formatDate(a.occurred_at)}</p>
+                  {a.next_follow_up_on && <p className="mt-1 text-xs text-accent-text">متابعة: {formatDate(a.next_follow_up_on)}</p>}
+                </div>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </Card>
+          </ul>
+        )}
+      </section>
       <Pager path="/activities" page={activities.page} lastPage={activities.lastPage} total={activities.total} params={{ ...filters, page: undefined }} />
     </>
   );

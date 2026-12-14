@@ -3,25 +3,43 @@
 import { useActionState } from 'react';
 import type { Member } from '@unipal/api-client';
 import { Button, FieldError, Input, Label, Textarea } from '@unipal/ui';
+import { Drawer, FormSection } from '@/components/drawer';
+import { selectClass } from '@/components/kit';
 import { createLead, type FormState } from '@/lib/mutations';
 import { serviceLabels, sourceLabels } from '@/lib/labels';
 
-const select = 'h-11 w-full rounded-md border border-border-strong bg-background px-3 text-[15px]';
+export function ServiceChecks({ selected = [], vic = false }: { selected?: string[]; vic?: boolean }) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {Object.entries(serviceLabels).map(([v, l]) => (
+        <label key={v} className="cursor-pointer">
+          <input type="checkbox" name="services" value={v} defaultChecked={selected.includes(v)} className="peer sr-only" />
+          <span className="inline-flex rounded-full border border-border-strong px-3 py-1.5 text-sm transition peer-checked:border-accent peer-checked:bg-accent-subtle peer-checked:font-semibold peer-checked:text-accent-text peer-focus-visible:outline-2 peer-focus-visible:outline-focus-ring">
+            {l}
+          </span>
+        </label>
+      ))}
+      <label className="cursor-pointer">
+        <input type="checkbox" name="is_vic" defaultChecked={vic} className="peer sr-only" />
+        <span className="inline-flex rounded-full border border-border-strong px-3 py-1.5 text-sm transition peer-checked:border-warning peer-checked:bg-warning/12 peer-checked:font-semibold peer-checked:text-warning peer-focus-visible:outline-2 peer-focus-visible:outline-focus-ring">
+          ★ عميل مهم (VIC)
+        </span>
+      </label>
+    </div>
+  );
+}
 
 export function NewLeadForm({ members }: { members: Member[] }) {
   const [state, action, pending] = useActionState(createLead, {} as FormState);
   const e = state.errors ?? {};
   return (
-    <details className="relative">
-      <summary className="inline-flex h-11 cursor-pointer list-none items-center rounded-md bg-accent px-5 text-[15px] font-semibold text-accent-foreground hover:bg-accent-strong">
-        + عميل محتمل
-      </summary>
-      <div className="absolute end-0 top-13 z-10 max-h-[80vh] w-[min(92vw,520px)] overflow-y-auto rounded-lg border border-border bg-surface-raised p-5 shadow-lg">
-        <form action={action} className="grid gap-3">
-          <div className="grid grid-cols-2 gap-3">
+    <Drawer label="عميل محتمل جديد" title="عميل محتمل جديد" description="يكفي الاسم والهاتف للبداية، والباقي لاحقاً.">
+      <form action={action} className="grid gap-5">
+        <FormSection title="بيانات التواصل">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Label>
-              اسم الشخص
-              <Input name="contact_name" required />
+              اسم الشخص *
+              <Input name="contact_name" required autoFocus />
               <FieldError>{e.contact_name?.[0]}</FieldError>
             </Label>
             <Label>
@@ -30,16 +48,20 @@ export function NewLeadForm({ members }: { members: Member[] }) {
             </Label>
             <Label>
               الهاتف
-              <Input name="phone" type="tel" dir="ltr" />
+              <Input name="phone" type="tel" dir="ltr" placeholder="+971" />
             </Label>
             <Label>
               البريد
               <Input name="email" type="email" dir="ltr" />
               <FieldError>{e.email?.[0]}</FieldError>
             </Label>
+          </div>
+        </FormSection>
+        <FormSection title="المصدر والمسؤول">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Label>
               المصدر
-              <select name="source" className={select} defaultValue="website">
+              <select name="source" className={selectClass} defaultValue="website">
                 {Object.entries(sourceLabels).map(([v, l]) => (
                   <option key={v} value={v}>
                     {l}
@@ -48,12 +70,12 @@ export function NewLeadForm({ members }: { members: Member[] }) {
               </select>
             </Label>
             <Label>
-              اسم الحملة أو الوكالة
+              الحملة أو الوكالة
               <Input name="source_detail" placeholder="مثلاً Motaz Leads" />
             </Label>
             <Label>
               الموظف المسؤول
-              <select name="owner_id" className={select} defaultValue="">
+              <select name="owner_id" className={selectClass} defaultValue="">
                 <option value="">أنا</option>
                 {members.map((m) => (
                   <option key={m.id} value={m.id}>
@@ -67,21 +89,15 @@ export function NewLeadForm({ members }: { members: Member[] }) {
               <Input name="industry" />
             </Label>
           </div>
-          <fieldset className="flex flex-wrap gap-x-4 gap-y-2 text-sm">
-            <legend className="mb-1.5 font-medium">الخدمات</legend>
-            {Object.entries(serviceLabels).map(([v, l]) => (
-              <label key={v} className="flex items-center gap-1.5">
-                <input type="checkbox" name="services" value={v} className="size-4" /> {l}
-              </label>
-            ))}
-            <label className="flex items-center gap-1.5">
-              <input type="checkbox" name="is_vic" className="size-4" /> عميل مهم (VIC)
-            </label>
-          </fieldset>
-          <div className="grid grid-cols-2 gap-3">
+        </FormSection>
+        <FormSection title="الخدمات المطلوبة">
+          <ServiceChecks />
+        </FormSection>
+        <FormSection title="المتابعة">
+          <div className="grid gap-3 sm:grid-cols-2">
             <Label>
               الخطوة التالية
-              <Input name="next_action" />
+              <Input name="next_action" placeholder="مثلاً: إرسال العرض" />
             </Label>
             <Label>
               موعد المتابعة
@@ -90,14 +106,14 @@ export function NewLeadForm({ members }: { members: Member[] }) {
           </div>
           <Label>
             ملاحظات
-            <Textarea name="notes" className="min-h-20" />
+            <Textarea name="notes" className="min-h-24" />
           </Label>
-          {state.error && <p className="text-sm text-danger">{state.error}</p>}
-          <Button type="submit" disabled={pending}>
-            حفظ
-          </Button>
-        </form>
-      </div>
-    </details>
+        </FormSection>
+        {state.error && <p className="rounded-xl bg-danger/10 px-4 py-3 text-sm text-danger">{state.error}</p>}
+        <Button type="submit" size="lg" disabled={pending} className="rounded-xl">
+          {pending ? 'جارٍ الحفظ…' : 'حفظ العميل المحتمل'}
+        </Button>
+      </form>
+    </Drawer>
   );
 }
